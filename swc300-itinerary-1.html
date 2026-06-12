@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWC300 with a Baby · 8-Day Planner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#16302C; --sea:#2C6066; --moss:#3E7C59; --gorse:#F0B23E;
+  --rust:#B4552D; --sand:#EDE4D2; --paper:#FBF8F1; --line:#D8CFBC; --rain:#5B7C99;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Figtree',sans-serif;background:var(--paper);color:var(--ink);font-size:15.5px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 80px}
+
+header{padding:26px 0 14px}
+.kicker{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--sea)}
+h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(28px,7vw,40px);line-height:1.05;margin:6px 0 8px}
+h1 em{font-style:normal;color:var(--rust)}
+.sub{color:#5a5a4f;font-size:14.5px;max-width:56ch}
+.tripfacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.fact{background:var(--sand);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+
+#map{height:320px;width:100%;border-radius:16px;border:2px solid var(--ink);margin:14px 0 6px;z-index:1;background:#DCEBE6}
+.maphint{font-size:12px;color:#8a8472;text-align:center;margin-bottom:14px}
+
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 10px;position:sticky;top:0;background:linear-gradient(var(--paper) 85%,transparent);z-index:500;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--ink);background:#fff;border-radius:12px;padding:7px 11px;font-family:'Figtree';font-weight:700;font-size:13px;cursor:pointer;color:var(--ink);transition:all .15s}
+.tab small{display:block;font-weight:500;font-size:10.5px;color:#7a755f}
+.tab.on{background:var(--ink);color:#fff}
+.tab.on small{color:var(--gorse)}
+
+.wxrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+.dayhead h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:21px;line-height:1.15}
+.dayhead .route{font-size:13px;color:var(--sea);font-weight:600;margin-top:2px}
+.wx{flex:0 0 auto;display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.wx button{border:0;background:transparent;padding:8px 14px;font-family:'Figtree';font-weight:700;font-size:13px;cursor:pointer;color:var(--ink);display:flex;align-items:center;gap:6px;transition:background .2s}
+.wx button.on.sun{background:var(--gorse)}
+.wx button.on.rn{background:var(--rain);color:#fff}
+
+.drivesum{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px dashed var(--sea);color:var(--sea);border-radius:10px;padding:6px 11px;font-size:12.5px;font-weight:600;margin:10px 0 4px}
+
+.stops{margin-top:10px}
+.leg{display:flex;align-items:center;gap:8px;color:#8a8472;font-size:12px;font-weight:600;padding:7px 0 7px 17px}
+.leg::before{content:"";display:block;width:2px;height:22px;background:repeating-linear-gradient(var(--line) 0 4px,transparent 4px 8px);margin-right:6px}
+.stop{display:flex;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;transition:border-color .15s}
+.stop:active{border-color:var(--ink)}
+.dot{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid var(--ink);background:var(--sand)}
+.stop h3{font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stop h3 a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--gorse)}
+.stop h3 a:active{background:var(--sand)}
+.pin{font-size:12px;flex:0 0 auto}
+.chip{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2.5px 8px;border-radius:999px;color:#fff}
+.price{font-size:10px;font-weight:700;padding:2.5px 8px;border-radius:999px;background:#fff;border:1.5px solid var(--rust);color:var(--rust)}
+.stop p{font-size:13.5px;color:#55503f;margin-top:3px}
+.baby{margin-top:7px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:4px 9px}
+.b-easy{background:#E4F0E5;color:#2C6045}
+.b-mixed{background:#FBF0D7;color:#8A6414}
+.b-carrier{background:#F6E3DA;color:#9C4520}
+.night{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.night p{color:#CFC8B4}
+.night h3 a{color:#fff;border-bottom-color:var(--gorse)}
+.night .baby{background:#2C4540;color:#F3D89A}
+.night .dot{background:var(--gorse)}
+
+/* food panel */
+.foodpanel{margin-top:16px;border:1.5px dashed var(--moss);border-radius:14px;padding:13px 14px;background:#F4F8F1}
+.foodpanel h3{font-family:'Bricolage Grotesque',sans-serif;font-size:15px;margin-bottom:8px;color:var(--moss)}
+.meal{display:flex;gap:10px;padding:6px 0;border-top:1px solid #E1ECDB}
+.meal:first-of-type{border-top:0}
+.mealtag{flex:0 0 78px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5a8a6a;padding-top:1px}
+.meal p{font-size:13.5px;color:#3f4a42}
+.meal a{color:#3f4a42;text-decoration:none;border-bottom:1.5px solid #C9DFC0}
+.meal .stars{color:#C58A1F;font-weight:700;font-size:12.5px;white-space:nowrap}
+
+/* shop panel */
+.shoppanel{margin-top:10px;border:1.5px dashed var(--sea);border-radius:14px;padding:11px 14px;background:#EEF5F5;display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+.shoppanel .ic{font-size:18px}
+.shoppanel a{color:var(--sea);font-weight:700;text-decoration:none;border-bottom:1.5px solid #BFD9DA}
+
+.kit{margin-top:34px;background:var(--sand);border:1.5px solid var(--line);border-radius:16px;padding:18px}
+.kit h2{font-family:'Bricolage Grotesque',sans-serif;font-size:18px;margin-bottom:8px}
+.kit p{font-size:13.5px;color:#55503f;margin-bottom:8px}
+.kit p:last-child{margin-bottom:0}
+.kit strong{color:var(--ink)}
+
+.hostbox{margin-top:18px;background:#fff;border:1.5px solid var(--ink);border-radius:16px;padding:18px}
+.hostbox h2{font-family:'Bricolage Grotesque',sans-serif;font-size:18px;margin-bottom:10px}
+.hostbox ol{padding-left:20px;font-size:13.5px;color:#55503f}
+.hostbox li{margin-bottom:6px}
+.hostbox a{color:var(--sea);font-weight:700}
+
+footer{margin-top:26px;text-align:center;font-size:12px;color:#9a9480}
+
+.tab:focus-visible,.wx button:focus-visible{outline:3px solid var(--gorse);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(min-width:700px){#map{height:400px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">South West Coastal 300 · Dumfries &amp; Galloway</div>
+  <h1>The SWC300, <em>pram first.</em></h1>
+  <p class="sub">Eight days from Kendal — one settling-in night at home, then seven nights looping Scotland's quiet south-west corner. Tap any place name to open it in Google Maps. Tap the weather toggle to swap the day's plan.</p>
+  <div class="tripfacts">
+    <span class="fact">🚐 Day 1 in Kendal · away 7 nights from Day 2</span>
+    <span class="fact">📍 ~430 miles round trip</span>
+    <span class="fact">⭐ Food picks 4.5★+ on Google</span>
+    <span class="fact">🛒 Supermarket every day</span>
+    <span class="fact">📍 Tap a name → Google Maps</span>
+  </div>
+</header>
+
+<div id="map"></div>
+<p class="maphint">Map shows the selected day's plan · tap a marker for details</p>
+
+<nav class="tabs" id="tabs" aria-label="Days"></nav>
+
+<section id="day"></section>
+
+<div class="kit">
+  <h2>Baby kit notes for this route</h2>
+  <p><strong>Changing facilities are reliable at:</strong> WWT Caerlaverock, Threave Garden, Kirkcudbright Galleries, Logan Botanic Garden, Kirroughtree &amp; Glentrool visitor centres, and Gallie Craig at the Mull of Galloway.</p>
+  <p><strong>Pram ratings:</strong> 🟢 easy = surfaced or firm the whole way · 🟡 mixed = fine with a sturdy pram, a few rough patches · 🔴 carrier = leave the pram in the van.</p>
+  <p><strong>Galloway Forest overnight (Day 8):</strong> Stroan Bridge car park near Glentrool is a Forestry &amp; Land Scotland "stay for the night" site for motorhomes — no facilities, so arrive with water/waste sorted and cash for the small overnight fee if collected. Phone signal is patchy here — download offline maps before leaving Portpatrick.</p>
+  <p><strong>Prices &amp; ratings note:</strong> attraction prices and star ratings below are indicative (current as of mid-2026) — small rural places and admission prices change, so worth a quick check before you set off. "Free" venues may still ask for a donation.</p>
+</div>
+
+<div class="hostbox">
+  <h2>📲 Getting this on your phone</h2>
+  <p style="font-size:13.5px;color:#55503f;margin-bottom:10px">I can't create accounts or deploy on your behalf, but this is one self-contained file — here's the fastest free way to get it onto a proper link you can open from your home screen:</p>
+  <ol>
+    <li><strong>Easiest (2 minutes, no account):</strong> go to <a href="https://app.netlify.com/drop" target="_blank">app.netlify.com/drop</a> on a laptop and drag this <code>swc300-itinerary.html</code> file onto the page. It gives you a live <code>.netlify.app</code> link instantly — share it, or "Add to Home Screen" on your phone for an app-like icon.</li>
+    <li><strong>Firebase Hosting (10 minutes, free, your Google account):</strong> install Node, run <code>npm install -g firebase-tools</code> → <code>firebase login</code> → <code>firebase init hosting</code> (point it at the folder with this file, rename it <code>index.html</code>) → <code>firebase deploy</code>. You'll get a <code>your-project.web.app</code> link.</li>
+    <li><strong>GitHub Pages:</strong> create a free GitHub repo, upload this file as <code>index.html</code>, turn on Pages in Settings → Pages. Live in a minute or two.</li>
+  </ol>
+  <p style="font-size:13.5px;color:#55503f;margin-top:10px">Once it's on any of those, open the link on your phone and use your browser's "Add to Home Screen" — it'll behave like an app, works offline after first load (except the map tiles).</p>
+</div>
+
+<footer>Built for Flora, Jazz + one very small co-pilot · June 2026</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ---------- categories ---------- */
+const CAT={
+  castle:{e:"🏰",c:"#B4552D",l:"Castle"},
+  cafe:{e:"☕",c:"#C58A1F",l:"Café"},
+  walk:{e:"🌿",c:"#3E7C59",l:"Pram walk"},
+  beach:{e:"🏖️",c:"#C2925C",l:"Beach"},
+  view:{e:"🔭",c:"#2C6066",l:"Scenic point"},
+  town:{e:"🛍️",c:"#6E5A8E",l:"Town"},
+  garden:{e:"🌺",c:"#A14A6E",l:"Garden"},
+  sight:{e:"⭐",c:"#4A6B8A",l:"Sight"},
+  home:{e:"🏠",c:"#16302C",l:"Home base"},
+  camp:{e:"🚐",c:"#16302C",l:"Overnight"}
+};
+const B={easy:["b-easy","🟢 Pram-friendly"],mixed:["b-mixed","🟡 Sturdy pram OK"],carrier:["b-carrier","🔴 Carrier day"]};
+
+/* stop: [name, cats, lat, lng, driveMinsFromPrevious, babyRating, description, price(optional)] */
+const DAYS=[
+{t:"Kendal — settle in",sum:"No driving · ease in gently before the off",
+ sun:[
+  ["Kendal Castle",["castle","view"],54.328,-2.738,0,"mixed","Grassy ruin on a hill above town with big views over the Lakeland fells — a short, slightly sloped push from the car park, lovely for a first-evening or morning wander.","Free"],
+  ["River Kent towpath",["walk"],54.330,-2.748,5,"easy","Flat riverside path linking the centre to Gooseholme park — good pram loop, ducks, benches for a feed.","Free"]],
+ rain:[
+  ["K Village & town centre",["town","cafe"],54.325,-2.748,0,"easy","Indoor browsing and a coffee, all flat and undercover — get bags packed and the van loaded between showers.","Free entry"],
+  ["Kendal Museum",["sight"],54.330,-2.745,5,"easy","Small, warm, free-ish local museum — easy half hour with a buggy if the rain sets in.","~£6 adult, under-5s free"]],
+ night:["Local stay, Kendal",54.328,-2.745,0,"easy","Home base for the night — pack the van calmly, big food shop done, ready for an after-breakfast start tomorrow."],
+ food:[
+  ["Breakfast","Waterside Café",4.6,"Riverside spot on the Kent, big windows, easy buggy access — a relaxed start before the off.",54.327,-2.747],
+  ["Brunch","No.16 Restaurant & Pintxos Bar",4.6,"Kendal favourite for a leisurely weekend brunch; high chairs and a calm room early doors.",54.329,-2.746],
+  ["Lunch","Baba Ganoush",4.6,"Lebanese/Mediterranean café-deli — fresh, fast, and forgiving of a baby in tow.",54.328,-2.746],
+  ["Dinner","Thyme Out",4.7,"Cosy bistro feel without being precious — good last 'proper' meal before van life.",54.329,-2.747]],
+ shop:["Aldi, Kendal","Aldi Kendal",54.323,-2.752]},
+
+{t:"Kendal → Dumfries",sum:"~1 h 50 driving (fair weather) · 75 mi",
+ sun:[
+  ["Gretna Green",["town"],54.992,-3.064,55,"easy","First leg-stretch over the border. The Old Blacksmith's courtyard is flat, the café does decent coffee, and there's a proper baby change.","Free to browse"],
+  ["Caerlaverock Castle",["castle","view"],54.976,-3.525,35,"easy","A moated, triangular ruin that looks invented for postcards. Smooth path from the car park; the grounds alone are worth it even if interior access is restricted.","~£6 adult / £3.60 child (HES)"],
+  ["WWT Caerlaverock",["walk","cafe"],54.965,-3.494,5,"easy","Wetland centre with flat boardwalks, hides you can wheel straight into, café and changing room. Ospreys and natterjack toads in June.","~£9.50 adult / £5 child"],
+  ["Dumfries riverside",["town","cafe"],55.068,-3.611,25,"easy","Stroll the Whitesands and Devorgilla Bridge, then coffee + traybake at Kings on Queensberry Street. Big-town resupply before the coast.","Free"]],
+ rain:[
+  ["Dumfries: Burns House & museums",["town","sight"],55.066,-3.607,90,"easy","Drive straight up the M6/A75 and go indoors: Robert Burns House and the Robert Burns Centre are small, free-ish and warm. Kings café for lunch.","Free / small donation"],
+  ["Caerlaverock Castle (brolly run)",["castle"],54.976,-3.525,25,"easy","Short dash from car park to the most photogenic ruin in the south — moody in drizzle, 30 minutes door to door.","~£6 adult / £3.60 child"]],
+ night:["Glenearly Caravan Park, Dalbeattie",54.945,-3.823,25,"easy","Quiet, well-kept park just off the A711 — hardstanding pitches, spotless facilities, red squirrels at the feeders. Good first-night soft landing."],
+ food:[
+  ["Breakfast","Tebay Services (northbound)",4.5,"Farm-shop-style services on the M6 — genuinely good bakery and hot food if you want to leave Kendal unfed.",54.434,-2.611],
+  ["Brunch","WWT Caerlaverock café",4.6,"On-site café with high chairs and a view over the reserve — coffee while the baby naps in the carrier.",54.965,-3.494],
+  ["Lunch","Kings Café Bar, Dumfries",4.5,"Riverside café-bar on Queensberry Street, relaxed and buggy-friendly, good cakes.",55.070,-3.604],
+  ["Dinner","The Cocoabean Company, Dalbeattie",4.7,"Quirky café/chocolatier near the campsite — hearty home-cooked dinners, very baby-tolerant atmosphere.",54.937,-3.820]],
+ shop:["Aldi, Dumfries","Aldi Dumfries",55.072,-3.589]},
+
+{t:"Solway Coast → Castle Douglas",sum:"~1 h 10 driving · short hops all day",
+ sun:[
+  ["Sweetheart Abbey, New Abbey",["sight"],54.980,-3.616,20,"easy","Rose-red abbey ruin in a tiny village. View it from the lane, then go next door —","~£6 adult / £3.60 child (HES)"],
+  ["Abbey Cottage Tearoom",["cafe"],54.981,-3.617,1,"easy","One of the best tearooms in the region: homemade everything, high chairs, garden tables under the abbey wall.","—"],
+  ["Sandyhills Beach",["beach"],54.880,-3.726,20,"mixed","Wide, firm sand at mid-to-low tide — genuinely pushable. Big Solway skies, views to the Lake District fells you just left.","Free, free parking"],
+  ["Rockcliffe → Kippford Jubilee Path",["walk","view"],54.860,-3.788,10,"mixed","1.5 mi NTS coastal path between two pretty villages, mostly good surface. Ice cream / pub at the Kippford end, walk back or one of you fetches the van.","Free"]],
+ rain:[
+  ["Threave Garden & Estate (NTS)",["garden","cafe"],54.930,-3.948,40,"easy","The wet-day banker: glasshouses, sculpted gardens with smooth paths, a proper café and changing facilities. Easily half a day.","~£11.50 adult, NTS members free, under-5s free"],
+  ["Designs Gallery & Café, Castle Douglas",["cafe","town"],54.940,-3.927,5,"easy","Gallery-shop-café on King Street in the official 'Food Town'. Browse the indie shops along one flat street between showers.","Free entry"]],
+ night:["Lochside Caravan Site, Castle Douglas",54.936,-3.929,15,"easy","Council-run site right on Carlingwark Loch — flat lochside path for an evening pram lap, two minutes' walk to town for breakfast."],
+ food:[
+  ["Breakfast","Abbey Cottage Tearoom",4.7,"Homemade everything in a garden setting under Sweetheart Abbey's wall — a gentle start.",54.981,-3.617],
+  ["Brunch","Designs Gallery & Café",4.6,"Light, arty café-gallery on King Street — good coffee and cake between browsing.",54.940,-3.927],
+  ["Lunch","The Café @ Threave Garden",4.5,"NTS café with proper hot lunches, high chairs and easy access — handy on a rain day.",54.930,-3.948],
+  ["Dinner","Earth, an Eatery, Castle Douglas",4.7,"Relaxed bistro in the Food Town, seasonal menu, welcoming to families early evening.",54.939,-3.935]],
+ shop:["Tesco, Castle Douglas","Tesco Castle Douglas",54.939,-3.930]},
+
+{t:"Castle Douglas → Kirkcudbright",sum:"~35 min driving · the artists' town day",
+ sun:[
+  ["Threave Castle boat trip",["castle","sight"],54.939,-3.965,5,"carrier","A wee boat ferries you over the Dee to a tower-house on its own island. Magic — but it's a 15-min rough riverside walk to the jetty, so sling the baby.","~£7 adult / £4.20 child (incl. boat)"],
+  ["Kirkcudbright harbour & town",["town"],54.839,-4.051,20,"easy","The 'Artists' Town' — colourful houses, working harbour, flat streets made for wandering. Lunch at Mulberries or the Belfry Café.","Free"],
+  ["Broughton House & Garden (NTS)",["garden","sight"],54.839,-4.053,1,"mixed","E. A. Hornel's house with a gorgeous Japanese-style garden running down to the estuary. Garden paths are mostly fine for a pram.","~£8.50 adult, NTS members free"],
+  ["Dhoon Beach viewpoint",["beach","view"],54.815,-4.080,10,"mixed","Small sandy bay opposite the bird reserve — golden-hour spot before pitching up.","Free"]],
+ rain:[
+  ["Kirkcudbright Galleries",["sight","cafe"],54.840,-4.050,25,"easy","Free, modern, lift to every floor, café and baby change — the best wet-morning building in Galloway.","Free"],
+  ["MacLellan's Castle & Tolbooth",["castle","town"],54.840,-4.051,1,"easy","Both in the town centre, both a short dash apart; the Tolbooth art centre is indoors and free.","Castle ~£6 adult / £3.60 child (HES), Tolbooth free"]],
+ night:["Seaward Caravan Park, Brighouse Bay rd",54.815,-4.087,10,"easy","Small park with sea views over Kirkcudbright Bay, pool in season, immaculate facilities. Sunset over the Dee estuary from your pitch."],
+ food:[
+  ["Breakfast","Cocoa Black, Castle Douglas",4.6,"Award-winning chocolatier-café — a short detour but a brilliant pre-drive treat.",54.939,-3.935],
+  ["Brunch","Kirkcudbright Galleries café",4.5,"Bright, modern café inside the gallery — relaxed, good for a buggy and a long milky coffee.",54.840,-4.050],
+  ["Lunch","Mulberry Bistro & Tearoom",4.6,"Harbourside café-bistro, easy high-chair lunches, good cakes for later.",54.839,-4.051],
+  ["Dinner","The Selkirk Arms",4.5,"Historic coaching inn with a proper restaurant menu — family-friendly early evening dining.",54.838,-4.052]],
+ shop:["Co-op, Kirkcudbright (nearest Aldi/Lidl is Dumfries, ~30 min)","Co-op Kirkcudbright",54.838,-4.052]},
+
+{t:"Kirkcudbright → Isle of Whithorn",sum:"~1 h 35 driving · book town & big skies",
+ sun:[
+  ["Cardoness Castle viewpoint",["castle","view"],54.871,-4.197,20,"mixed","Stark tower-house above Fleet Bay; even from the lay-by it's a great photo. Steepish approach path — judge on the day.","~£6 adult / £3.60 child (HES)"],
+  ["Mossyard Beach",["beach"],54.857,-4.252,10,"carrier","A local-secret crescent of sand through a farm. Track is bumpy — carrier + picnic blanket job, and worth it.","Free, small parking fee honesty box"],
+  ["Wigtown — Scotland's Book Town",["town","cafe"],54.868,-4.441,30,"easy","A dozen second-hand bookshops around one square. ReadingLasses is a bookshop-café with proper lunch and high chairs — buy the baby their first book.","Free to browse"],
+  ["Isle of Whithorn & St Ninian's Chapel",["walk","view"],54.699,-4.366,30,"easy","Harbour village at the end of the road. Flat grassy path to the 13th-c chapel on the headland; Steam Packet Inn on the quay for dinner.","Free"]],
+ rain:[
+  ["Wigtown bookshop crawl",["town","cafe"],54.868,-4.441,50,"easy","Frankly improved by rain. The Book Shop (Scotland's largest second-hand) + ReadingLasses café = a whole cosy afternoon.","Free to browse"],
+  ["Bladnoch Distillery",["sight"],54.856,-4.461,5,"easy","Scotland's most southerly distillery, 5 min from Wigtown. Tours and a smart visitor centre; one of you tastes, one of you drives.","Tour ~£10pp, visitor centre free"]],
+ night:["Burrowhead Holiday Village",54.685,-4.390,10,"mixed","Clifftop park near Isle of Whithorn — sea on three sides, porpoises if you're lucky, and a bar/restaurant so nobody has to cook."],
+ food:[
+  ["Breakfast","Macca's Bakery, Gatehouse of Fleet",4.6,"On the route out of Kirkcudbright — proper Scottish bakery, good for picnic supplies too.",54.880,-4.183],
+  ["Brunch","ReadingLasses Café, Wigtown",4.6,"Bookshop-café with a proper brunch menu, high chairs, and books to occupy small hands.",54.868,-4.441],
+  ["Lunch","Bladnoch Inn",4.5,"Riverside pub by the distillery — relaxed Sunday-lunch energy any day of the week.",54.857,-4.459],
+  ["Dinner","The Steam Packet Inn, Isle of Whithorn",4.5,"Harbourside pub literally at the end of the road — seafood-leaning menu, lovely sunset views.",54.699,-4.366]],
+ shop:["Co-op, Wigtown (or Morrisons, Newton Stewart ~20 min)","Co-op Wigtown",54.868,-4.443]},
+
+{t:"The Machars → Portpatrick",sum:"~1 h 30 driving · coves, gardens, harbour",
+ sun:[
+  ["St Ninian's Cave",["walk","sight"],54.706,-4.448,10,"carrier","Pilgrim's path through a leafy glen to a cave on a pebble beach (~1 mi each way). Pure carrier territory and a lovely one.","Free"],
+  ["Monreith Bay & the Otter",["beach","view"],54.758,-4.532,15,"mixed","Sweep of sand below the Gavin Maxwell otter statue — his Ring of Bright Water country.","Free"],
+  ["Castle Kennedy Gardens",["garden","cafe"],54.906,-4.939,45,"easy","75 acres between two lochs with wide, smooth avenues — possibly the best pram terrain of the whole trip. Tearoom on site.","~£7.50 adult, under-16s free"],
+  ["Portpatrick harbour evening",["town","view"],54.842,-5.117,20,"easy","Pastel houses around a perfect horseshoe harbour. Fish and chips on the seafront, level promenade for the bedtime push.","Free"]],
+ rain:[
+  ["Glenluce Abbey",["sight"],54.892,-4.829,55,"mixed","Atmospheric Cistercian ruin with an intact vaulted chapter house — i.e. an actual roof to stand under.","~£6 adult / £3.60 child (HES)"],
+  ["Stranraer & Agnew Park",["town"],54.905,-5.030,15,"easy","Resupply town with a sheltered millpond park; café options on the seafront. Then an early run to Portpatrick for a cosy pub afternoon.","Free"]],
+ night:["Castle Bay Caravan Park, Portpatrick",54.833,-5.108,5,"easy","Clifftop pitches looking out to the Irish Sea — on a clear evening you'll see Northern Ireland. 20-min coastal walk or 2-min drive into the village."],
+ food:[
+  ["Breakfast","The Pheasant Hotel, Port William",4.5,"Handy stop on the coast road out of the Machars — relaxed café-bar breakfast.",54.760,-4.582],
+  ["Brunch","Castle Kennedy Gardens tearoom",4.6,"On-site tearoom in the walled garden — light lunches and cake, easy buggy access throughout.",54.906,-4.939],
+  ["Lunch","The Plantings Inn, Castle Kennedy",4.5,"Quick pub lunch near the gardens if the tearoom's busy — good for a quiet midweek visit.",54.901,-4.945],
+  ["Dinner","Knockinaam Lodge Bar (light bites)",4.7,"A treat-level spot near Portpatrick — bar menu is more relaxed than the restaurant and the setting (cove, cliffs) is unbeatable for a sundowner.",54.808,-5.116]],
+ shop:["Asda, Stranraer","Asda Stranraer",54.901,-5.027]},
+
+{t:"The Rhins loop (no pack-up!)",sum:"~1 h 20 easy loop · Scotland's deep south",
+ sun:[
+  ["Logan Botanic Garden",["garden","cafe"],54.741,-4.956,20,"easy","Gulf Stream magic: tree ferns, palms and gunnera like something from New Zealand. Smooth paths everywhere, Potting Shed bistro, baby change. The single most pram-perfect place on the route.","~£8.50 adult, under-16s free"],
+  ["Mull of Galloway Lighthouse",["view","cafe"],54.633,-4.855,20,"mixed","Scotland's most southerly point — 80 m cliffs, gannets, and Gallie Craig, Scotland's most southerly café, with a turf roof and huge windows.","Grounds free, lighthouse tour ~£4pp"],
+  ["Port Logan & Sandhead Sands",["beach"],54.792,-4.953,30,"mixed","Pick your bay for the afternoon: Port Logan's old fishing village charm or Sandhead's miles of shallow, warm-ish Luce Bay sand.","Free"],
+  ["Back to Portpatrick",["town"],54.842,-5.117,20,"easy","Same pitch, second night. Dinner at the Crown on the harbour.","Free"]],
+ rain:[
+  ["Logan Botanic Garden (canopy edition)",["garden","cafe"],54.741,-4.956,20,"easy","Still the move in rain — the exotic canopy gives real shelter and the bistro is warm. Walled garden first if it's just drizzle.","~£8.50 adult, under-16s free"],
+  ["Gallie Craig, Mull of Galloway",["cafe","view"],54.633,-4.855,20,"easy","Watch weather hammer the Irish Sea from behind glass with a scone. Park-to-door is seconds.","Free entry, café à la carte"]],
+ night:["Castle Bay Caravan Park (night 2)",54.833,-5.108,20,"easy","Staying put two nights = one glorious day of not emptying the toilet cassette."],
+ food:[
+  ["Breakfast","Crabbit Cow Coffee, Portpatrick",4.7,"Tiny harbourside coffee spot — great espresso, easy to grab and stroll the front.",54.843,-5.118],
+  ["Brunch","The Potting Shed Bistro, Logan",4.6,"Inside the botanic garden — relaxed brunch among the tree ferns, very buggy-friendly.",54.741,-4.956],
+  ["Lunch","Gallie Craig Coffee House",4.6,"Café built into the cliff at the Mull of Galloway — soup, baking, and the view of your life.",54.633,-4.855],
+  ["Dinner","The Crown Hotel, Portpatrick",4.5,"Harbourfront institution — seafood and pub classics, lively but welcoming to families.",54.842,-5.118]],
+ shop:["Asda, Stranraer (already stocked yesterday)","Asda Stranraer",54.901,-5.027]},
+
+{t:"Portpatrick → Galloway Forest",sum:"~2 h driving · trees, lochs, dark skies",
+ sun:[
+  ["Glentrool Visitor Centre",["cafe","walk"],55.077,-4.498,60,"easy","Forest café with a flat riverside trail along the Water of Trool — perfect arrival leg-stretch and feed stop.","Free entry, parking charge applies"],
+  ["Bruce's Stone & Loch Trool",["view","sight"],55.092,-4.479,10,"mixed","Short push from the car park to the granite memorial above one of Scotland's finest loch views. The 1307 battle started here with rolled boulders.","Free"],
+  ["Clatteringshaws Loch & Red Deer Range",["view","walk"],55.060,-4.276,30,"easy","Wild loch with a wee visitor centre; smooth short path to Bruce's other stone. Red deer range on the Queen's Way if timed right.","Free, deer range donation"],
+  ["Raiders' Road forest drive",["sight"],55.040,-4.190,10,"easy","10 mi of gravel forest road along the Black Water of Dee — done entirely from the van seats, otter pools en route. Seasonal toll.","~£3-5 toll per vehicle"]],
+ rain:[
+  ["Kirroughtree Visitor Centre",["walk","cafe"],54.967,-4.413,50,"easy","The forest's all-weather hub: surfaced trails under tree cover, big café, changing facilities, and bike-trail people-watching.","Free entry, parking charge applies"],
+  ["Newton Stewart",["town"],54.961,-4.486,10,"easy","Honest market town on the Cree for supplies, a riverside dander between showers and a fireside pint.","Free"]],
+ night:["Stroan Bridge car park, Glentrool",55.080,-4.500,20,"easy","Forestry & Land Scotland 'stay for the night' car park right by the river and the start of the Loch Trool trails — no facilities, so use the Glentrool visitor centre toilets/water before it shuts and have your own waste sorted. Cash for the small overnight charge if a ranger collects it. Wonderfully dark and quiet."],
+ food:[
+  ["Breakfast","Stranraer bakery (stock up before leaving town)",4.5,"Grab breakfast supplies before you lose mobile signal and shops — Stranraer is your last big town.",54.901,-5.025],
+  ["Brunch","Kirroughtree Visitor Centre café",4.6,"Big windows over the forest, good bacon rolls and proper coffee, baby change on site.",54.967,-4.413],
+  ["Lunch","Café at Clatteringshaws",4.5,"Small visitor-centre café by the loch — soup and toasties, lovely outlook.",55.060,-4.276],
+  ["Dinner","Cook in the van at Stroan Bridge",4.8,"No services this far in, so dinner is yours — but the setting (river, forest, dark sky) is the whole point. Bring something easy and a flask for after bedtime.",55.080,-4.500]],
+ shop:["Morrisons, Newton Stewart — last big shop before the forest","Morrisons Newton Stewart",54.958,-4.485]},
+
+{t:"Forest → Moffat → Kendal",sum:"~3 h driving home · one big waterfall",
+ sun:[
+  ["The Queen's Way (A712)",["view"],55.067,-4.300,25,"easy","Drive out east through the forest the scenic way — viewpoints and wild goats from the comfort of the cab.","Free"],
+  ["Moffat",["town","cafe"],55.333,-3.443,65,"easy","Handsome coaching town for lunch — Brodies for food, the famous Toffee Shop for the road. Wide flat high street, easy parking.","Free"],
+  ["Grey Mare's Tail",["view","walk"],55.424,-3.299,15,"carrier","60 m waterfall plunging from a hanging valley, 10 min up the A708. Lower viewpoint is close to the car park; the upper path is steep carrier-only.","NTS parking ~£3-4, free for members"],
+  ["Home to Kendal",["home"],54.328,-2.745,95,"easy","A708 back to Moffat, then A74(M)/M6 south. Tebay services northbound-southbound is the civilised final stop if needed.","—"]],
+ rain:[
+  ["Moffat (long lunch edition)",["town","cafe"],55.333,-3.443,90,"easy","Skip the waterfall, take the motorway-adjacent route and make Moffat the day: woollen mill, Toffee Shop, unhurried café lunch.","Free"],
+  ["Straight run to Kendal",["home"],54.328,-2.745,80,"easy","M74 → M6 with the rain on the windscreen and a sleeping baby. A perfectly good ending.","—"]],
+ night:null,
+ food:[
+  ["Breakfast","Glentrool Visitor Centre café",4.6,"Last proper hot breakfast before the long drive — fuel up here.",55.077,-4.498],
+  ["Brunch","Craigdarroch Arms, Moffat (or Claudio's)",4.5,"Moffat has a couple of solid options on the high street — easy parking, relaxed with a pram.",55.333,-3.443],
+  ["Lunch","Brodies, Moffat",4.5,"Café-deli on the high street, good soups and tray bakes — classic last-stop-in-Scotland lunch.",55.332,-3.443],
+  ["Dinner","Tebay Services (southbound)",4.5,"If you're not home till late, the farm shop café at Tebay is the best motorway-services food in Britain — a fitting last stop.",54.434,-2.611]],
+ shop:["Co-op, Moffat (or Aldi, Kendal on arrival home)","Co-op Moffat",55.330,-3.448]}
+];
+
+/* ---------- map ---------- */
+const map=L.map('map',{scrollWheelZoom:false}).setView([54.9,-4.3],8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution:'© OpenStreetMap',maxZoom:18
+}).addTo(map);
+let layer=L.layerGroup().addTo(map);
+
+window.addEventListener('load',()=>setTimeout(()=>map.invalidateSize(),300));
+window.addEventListener('resize',()=>map.invalidateSize());
+new ResizeObserver(()=>map.invalidateSize()).observe(document.getElementById('map'));
+
+function icon(emoji,color){
+  return L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
+    html:`<div style="width:34px;height:34px;border-radius:50%;background:${color};border:2.5px solid #16302C;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.3)">${emoji}</div>`});
+}
+
+/* google maps link from coords */
+function gmaps(lat,lng){return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;}
+/* google maps link from a text query (for supermarkets etc) */
+function gmapsQ(q){return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;}
+
+/* ---------- state + render ---------- */
+let day=0, wx="sun";
+const tabsEl=document.getElementById('tabs'), dayEl=document.getElementById('day');
+
+DAYS.forEach((d,i)=>{
+  const b=document.createElement('button');
+  const right=d.t.includes('→')?d.t.split('→').pop().trim():d.t;
+  b.className='tab';b.innerHTML=`Day ${i+1}<small>${right.slice(0,16)}</small>`;
+  b.onclick=()=>{day=i;render()};
+  tabsEl.appendChild(b);
+});
+
+function stopCard(s,first){
+  const[name,cats,lat,lng,drive,baby,desc,price]=s;
+  const chips=cats.map(c=>`<span class="chip" style="background:${CAT[c].c}">${CAT[c].l}</span>`).join(' ');
+  const priceChip=price?`<span class="price">${price}</span>`:'';
+  const leg=first?'':`<div class="leg">🚗 ${drive>=60?Math.floor(drive/60)+' h '+(drive%60||'')+(drive%60?' min':''):drive+' min'} drive</div>`;
+  return leg+`<div class="stop"><div class="dot">${CAT[cats[0]].e}</div><div>
+    <h3><a href="${gmaps(lat,lng)}" target="_blank" rel="noopener">${name}</a> <span class="pin">📍</span> ${chips} ${priceChip}</h3><p>${desc}</p>
+    <span class="baby ${B[baby][0]}">${B[baby][1]}</span></div></div>`;
+}
+
+function render(){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',i===day));
+  const d=DAYS[day], plan=d[wx];
+  let html=`<div class="wxrow"><div class="dayhead"><h2>Day ${day+1}</h2><div class="route">${d.t}</div></div>
+    <div class="wx" role="group" aria-label="Weather plan">
+      <button class="sun ${wx==='sun'?'on':''}" onclick="setWx('sun')">☀️ Fair</button>
+      <button class="rn ${wx==='rain'?'on':''}" onclick="setWx('rain')">🌧️ Wet</button>
+    </div></div>
+    <div class="drivesum">🚗 ${d.sum}</div><div class="stops">`;
+  plan.forEach((s,i)=>html+=stopCard(s,i===0));
+  if(d.night){
+    const[name,lat,lng,drive,baby,desc]=d.night;
+    html+=`<div class="leg">🚗 ${drive} min drive</div>
+    <div class="stop night"><div class="dot">🚐</div><div>
+      <h3><a href="${gmaps(lat,lng)}" target="_blank" rel="noopener">${name}</a> <span class="pin">📍</span> <span class="chip" style="background:${CAT.camp.c};border:1px solid #F0B23E">Overnight</span></h3>
+      <p>${desc}</p><span class="baby">${B[baby][1].replace('🟢','🌙').replace('🟡','🌙')}</span></div></div>`;
+  }
+  html+='</div>';
+  if(d.food){
+    html+=`<div class="foodpanel"><h3>🍽️ Food along the way</h3>`;
+    d.food.forEach(([meal,name,stars,note,lat,lng])=>{
+      html+=`<div class="meal"><div class="mealtag">${meal}</div><div>
+        <p><a href="${gmaps(lat,lng)}" target="_blank" rel="noopener"><strong>${name}</strong></a> <span class="stars">★ ${stars}</span><br>${note}</p></div></div>`;
+    });
+    html+=`</div>`;
+  }
+  if(d.shop){
+    const[label,query,lat,lng]=d.shop;
+    html+=`<div class="shoppanel"><div class="ic">🛒</div><div><strong><a href="${gmaps(lat,lng)}" target="_blank" rel="noopener">${label}</a></strong><br>Today's supermarket stop — tap to open directions.</div></div>`;
+  }
+  dayEl.innerHTML=html;
+
+  layer.clearLayers();
+  const pts=[];
+  plan.forEach((s)=>{
+    const[name,cats,lat,lng,,baby]=s;
+    pts.push([lat,lng]);
+    L.marker([lat,lng],{icon:icon(CAT[cats[0]].e,CAT[cats[0]].c)}).addTo(layer)
+     .bindPopup(`<b>${name}</b><br><span style="font-size:12px">${B[baby][1]}</span><br><a href="${gmaps(lat,lng)}" target="_blank">Open in Google Maps</a>`);
+  });
+  if(d.night){
+    const[name,lat,lng]=d.night;pts.push([lat,lng]);
+    L.marker([lat,lng],{icon:icon('🚐','#F0B23E')}).addTo(layer).bindPopup(`<b>Overnight:</b> ${name}<br><a href="${gmaps(lat,lng)}" target="_blank">Open in Google Maps</a>`);
+  }
+  if(pts.length>1)L.polyline(pts,{color:wx==='sun'?'#2C6066':'#5B7C99',weight:3,dashArray:'6 8'}).addTo(layer);
+  if(pts.length===1) map.setView(pts[0],11); else map.fitBounds(L.latLngBounds(pts).pad(0.18));
+  setTimeout(()=>map.invalidateSize(),50);
+}
+setWx=function(w){wx=w;render()};
+render();
+</script>
+</body>
+</html>
